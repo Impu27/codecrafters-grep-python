@@ -14,6 +14,9 @@ def match_pattern(input_line, pattern):
     elif pattern.startswith("[") and pattern.endswith("]"):
         allowed_char = pattern[1:-1]
         return any(char in allowed_char for char in input_line)
+    elif pattern.startswith("[^") and pattern.endswith("]"):
+        allowed_char = pattern[1:-1]
+        return any(char not in allowed_char for char in input_line)
     else:
         raise RuntimeError(f"Unhandled pattern: {pattern}")
 
