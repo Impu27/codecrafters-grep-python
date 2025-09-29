@@ -11,6 +11,9 @@ def match_pattern(input_line, pattern):
         return any(char.isdigit() for char in input_line)
     elif pattern == r"\w":
         return any(char.isalnum() or char == "_" for char in input_line)
+    elif pattern.startswith("[") and pattern.endswith("]"):
+        allowed_char = pattern[1:-1]
+        return any(char in allowed_char for char in input_line)
     else:
         raise RuntimeError(f"Unhandled pattern: {pattern}")
 
