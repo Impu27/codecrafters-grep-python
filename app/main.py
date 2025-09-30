@@ -8,22 +8,35 @@ def match_token(char, token):
         return char.isdigit()
     elif token == r"\w":
         return char.isalnum() or char == "_"
+    elif token.startswith("[^") and token.endswith("]"):
+        forbidden = token[2:-1]
+        return char not in forbidden
+    elif token.startswith("[") and token.endswith("]"):
+        allowed = token[1:-1]
+        return char in allowed
     else:
-        return char == token  # literal match
+        return char == token
+
     
 
 def tokenize(pattern):
-    """Turn a pattern string into tokens like ['\\d', ' ', 'a', 'p', 'p', 'l', 'e']"""
     tokens = []
     i = 0
     while i < len(pattern):
         if pattern[i] == "\\" and i + 1 < len(pattern):
-            tokens.append(pattern[i:i+2])   # \d or \w
+            tokens.append(pattern[i:i+2])   # e.g. \d or \w
             i += 2
+        elif pattern[i] == "[":
+            j = i + 1
+            while j < len(pattern) and pattern[j] != "]":
+                j += 1
+            tokens.append(pattern[i:j+1])   # whole [...] block
+            i = j + 1
         else:
-            tokens.append(pattern[i])       # literal char
+            tokens.append(pattern[i])       # literal
             i += 1
     return tokens
+
 
 
 def match_pattern(input_line, pattern):
