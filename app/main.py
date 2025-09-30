@@ -40,48 +40,50 @@ def tokenize(pattern):
 
 
 def match_pattern(input_line, pattern):
-    anchored = False
+    anchored_start = False
+    anchored_end = False
+
+    # Handle ^
     if pattern.startswith("^"):
-        anchored = True
-        pattern = pattern[1:]  # strip the ^
+        anchored_start = True
+        pattern = pattern[1:]
+
+    # Handle $
+    if pattern.endswith("$"):
+        anchored_end = True
+        pattern = pattern[:-1]
 
     tokens = tokenize(pattern)
     if len(input_line) < len(tokens):
         return False
 
-    # Try matches
-    if anchored:
-        # only check from start
+    # If both ^ and $ are present, must match whole string
+    if anchored_start and anchored_end:
+        if len(input_line) != len(tokens):
+            return False
         return all(match_token(input_line[j], token) for j, token in enumerate(tokens))
-    else:
-        # sliding window search
-        for start in range(len(input_line) - len(tokens) + 1):
-            ok = True
-            for j, token in enumerate(tokens):
-                if not match_token(input_line[start+j], token):
-                    ok = False
-                    break
-            if ok:
-                return True
-        return False
+
+    # If only ^ present, check from start
+    if anchored_start:
+        return all(match_token(input_line[j], token) for j, token in enumerate(tokens))
+
+    # If only $ present, check from end
+    if anchored_end:
+        start = len(input_line) - len(tokens)
+        return all(match_token(input_line[start+j], token) for j, token in enumerate(tokens))
+
+    # Otherwise, sliding window search
+    for start in range(len(input_line) - len(tokens) + 1):
+        ok = True
+        for j, token in enumerate(tokens):
+            if not match_token(input_line[start+j], token):
+                ok = False
+                break
+        if ok:
+            return True
+    return False
 
 
-
-'''def match_pattern(input_line, pattern):
-    if len(pattern) == 1:
-        return pattern in input_line
-    elif pattern == r"\d":
-        return any(char.isdigit() for char in input_line)
-    elif pattern == r"\w":
-        return any(char.isalnum() or char == "_" for char in input_line)
-    elif pattern.startswith("[^") and pattern.endswith("]"):
-        forbidden_char = pattern[2:-1]
-        return any(char not in forbidden_char for char in input_line)
-    elif pattern.startswith("[") and pattern.endswith("]"):
-        allowed_char = pattern[1:-1]
-        return any(char in allowed_char for char in input_line)
-    else:
-        raise RuntimeError(f"Unhandled pattern: {pattern}")'''
 
 
 def main():
