@@ -62,7 +62,7 @@ def match_pattern(input_line, pattern):
 
 def main():
     pattern = sys.argv[2]
-    input_line = sys.stdin.read()
+    input_line = sys.stdin.read().rstrip("\n").rstrip("\r")
 
     if sys.argv[1] != "-E":
         print("Expected first argument to be '-E'")
