@@ -4,7 +4,7 @@ import sys
 # import lark - available if you need it!
 
 def match_token(char, token):
-    if token == r"/d":
+    if token == r"\d":
         return char.isdigit()
     elif token == r"\w":
         return char.isalnum() or char == "_"
