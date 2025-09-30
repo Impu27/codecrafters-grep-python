@@ -3,8 +3,47 @@ import sys
 # import pyparsing - available if you need it!
 # import lark - available if you need it!
 
+def match_token(char, token):
+    if token == r"/d":
+        return char.isdigit()
+    elif token == r"\w":
+        return char.isalnum() or char == "_"
+    else:
+        return char == token  # literal match
+    
+
+def tokenize(pattern):
+    """Turn a pattern string into tokens like ['\\d', ' ', 'a', 'p', 'p', 'l', 'e']"""
+    tokens = []
+    i = 0
+    while i < len(pattern):
+        if pattern[i] == "\\" and i + 1 < len(pattern):
+            tokens.append(pattern[i:i+2])   # \d or \w
+            i += 2
+        else:
+            tokens.append(pattern[i])       # literal char
+            i += 1
+    return tokens
+
 
 def match_pattern(input_line, pattern):
+    tokens = tokenize(pattern)
+    if len(input_line) < len(tokens):
+        return False
+
+    # Try to match input substrings
+    for start in range(len(input_line) - len(tokens) + 1):
+        ok = True
+        for j, token in enumerate(tokens):
+            if not match_token(input_line[start+j], token):
+                ok = False
+                break
+        if ok:
+            return True
+    return False
+
+
+'''def match_pattern(input_line, pattern):
     if len(pattern) == 1:
         return pattern in input_line
     elif pattern == r"\d":
@@ -18,7 +57,7 @@ def match_pattern(input_line, pattern):
         allowed_char = pattern[1:-1]
         return any(char in allowed_char for char in input_line)
     else:
-        raise RuntimeError(f"Unhandled pattern: {pattern}")
+        raise RuntimeError(f"Unhandled pattern: {pattern}")'''
 
 
 def main():
