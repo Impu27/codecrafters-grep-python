@@ -40,20 +40,31 @@ def tokenize(pattern):
 
 
 def match_pattern(input_line, pattern):
+    anchored = False
+    if pattern.startswith("^"):
+        anchored = True
+        pattern = pattern[1:]  # strip the ^
+
     tokens = tokenize(pattern)
     if len(input_line) < len(tokens):
         return False
 
-    # Try to match input substrings
-    for start in range(len(input_line) - len(tokens) + 1):
-        ok = True
-        for j, token in enumerate(tokens):
-            if not match_token(input_line[start+j], token):
-                ok = False
-                break
-        if ok:
-            return True
-    return False
+    # Try matches
+    if anchored:
+        # only check from start
+        return all(match_token(input_line[j], token) for j, token in enumerate(tokens))
+    else:
+        # sliding window search
+        for start in range(len(input_line) - len(tokens) + 1):
+            ok = True
+            for j, token in enumerate(tokens):
+                if not match_token(input_line[start+j], token):
+                    ok = False
+                    break
+            if ok:
+                return True
+        return False
+
 
 
 '''def match_pattern(input_line, pattern):
