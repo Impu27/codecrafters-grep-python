@@ -3,7 +3,8 @@ import sys
 # import pyparsing - available if you need it!
 # import lark - available if you need it!
 
-def match_token(char, token):
+def single_match(char, token):
+    #for tokens without +
     if token == r"\d":
         return char.isdigit()
     elif token == r"\w":
@@ -17,6 +18,24 @@ def match_token(char, token):
     else:
         return char == token
 
+
+def match_token(input_line, pos, token):
+    """
+    Match token starting at position `pos` in input_line.
+    Return (matched?, new_pos).
+    """
+    # Handle quantifier +
+    if token.endswith("+"):
+        base = token[:-1]  # e.g. "a+" -> "a"
+        count = 0
+        while pos < len(input_line) and single_match(input_line[pos], base):
+            pos += 1
+            count += 1
+        return (count >= 1, pos)
+    else:
+        if pos < len(input_line) and single_match(input_line[pos], token):
+            return (True, pos + 1)
+        return (False, pos)
     
 
 def tokenize(pattern):
@@ -35,6 +54,11 @@ def tokenize(pattern):
         else:
             tokens.append(pattern[i])       # literal
             i += 1
+        #looking for +
+        if i < len(pattern) and pattern[i] == "+":
+            token += "+"
+            i += 1
+        tokens.append(token)
     return tokens
 
 
@@ -54,32 +78,41 @@ def match_pattern(input_line, pattern):
         pattern = pattern[:-1]
 
     tokens = tokenize(pattern)
-    if len(input_line) < len(tokens):
-        return False
+    # Expand tokens for + quantifier
+    expanded_tokens = []
+    for i, token in enumerate(tokens):
+        if token == "+" and i > 0:
+            prev = expanded_tokens.pop()
+            expanded_tokens.append((prev, "+"))  # store as tuple (token, "+")
+        else:
+            expanded_tokens.append(token)
+    tokens = expanded_tokens
 
-    # If both ^ and $ are present, must match whole string
-    if anchored_start and anchored_end:
-        if len(input_line) != len(tokens):
-            return False
-        return all(match_token(input_line[j], token) for j, token in enumerate(tokens))
+    def matches_at(start):
+        """Try to match tokens starting at position `start` in input_line"""
+        i = start
+        for token in tokens:
+            if isinstance(token, tuple) and token[1] == "+":  # handle quantifier
+                subtoken = token[0]
+                count = 0
+                while i < len(input_line) and match_token(input_line[i], subtoken):
+                    i += 1
+                    count += 1
+                if count == 0:  # must match at least once
+                    return False
+            else:
+                if i >= len(input_line) or not match_token(input_line[i], token):
+                    return False
+                i += 1
+        return True if not anchored_end else i == len(input_line)
 
-    # If only ^ present, check from start
+    # Anchored at start
     if anchored_start:
-        return all(match_token(input_line[j], token) for j, token in enumerate(tokens))
+        return matches_at(0)
 
-    # If only $ present, check from end
-    if anchored_end:
-        start = len(input_line) - len(tokens)
-        return all(match_token(input_line[start+j], token) for j, token in enumerate(tokens))
-
-    # Otherwise, sliding window search
-    for start in range(len(input_line) - len(tokens) + 1):
-        ok = True
-        for j, token in enumerate(tokens):
-            if not match_token(input_line[start+j], token):
-                ok = False
-                break
-        if ok:
+    # Sliding search otherwise
+    for start in range(len(input_line)):
+        if matches_at(start):
             return True
     return False
 
